@@ -1,0 +1,54 @@
+package data.newrules;
+dialect  "mvel"
+
+// 导入所需的类
+import Triple
+
+rule "diagnose1"
+    when
+        Triple($X:subject, predicate == "温度", Triple.convert2float(object)>50.0)
+    then
+        t=new Triple($X, "告警", "充电机过温告警，降低功率");
+        insert(t);
+end
+rule "diagnose2"
+    when
+        Triple($X:subject, predicate == "温度", Triple.convert2float(object)<-20.0)
+    then
+        t=new Triple($X, "告警", "低温关机告警");
+        insert(t);
+end
+rule "diagnose3"
+    when
+        Triple($X:subject, predicate == "直流输出电压", Triple.convert2float(object)>60)
+    then
+        t=new Triple($X, "故障", "泄放回路故障");
+        insert(t);
+end
+
+rule "diagnose4"
+    when
+        Triple($X:subject, predicate == "输出电流", Triple.convert2float(object)>101.0)
+    then
+        t=new Triple($X, "故障", "输出过流故障");
+        insert(t);
+end
+rule "diagnose5"
+    when
+        Triple($X:subject, predicate == "输出电流", Triple.convert2float(object)<99.0)
+    then
+        t=new Triple($X, "故障", "输出欠流异常");
+        insert(t);
+end
+rule "early_warning1"
+    when
+        Triple($X:subject,predicate == "充电桩编号",$M1:object)
+        Triple($Y:subject,predicate == "充电桩编号",$M2:object)
+        Triple($M1==$M2)
+        Triple(subject==$X,predicate == "电表总起值",$S1:object)
+        Triple(subject==$Y,predicate == "电表总起值",$S2:object)
+        Triple($S1==$S2)
+    then
+        t=new Triple($M1, "预警编码", "5004");
+                insert(t);
+end

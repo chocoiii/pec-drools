@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+    <kbase name="rules" packages="data">
+        <ksession name="ksession-rules"/>
+    </kbase>
+
+    <kbase name="newrules" packages="data">
+        <ksession name="new-rules"/>
+    </kbase>
+
+    <kbase name="rule" packages="rules" default="true">
+        <ksession name="ks-rules"/>
+    </kbase>
+</kmodule>

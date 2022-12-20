@@ -1,0 +1,92 @@
+package rules;
+dialect  "mvel"
+
+// 导入所需的类
+import com.example.drools.service.Triple
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+//定义一个时间加减法方法
+function Long timesubtract(String s1, String s2){
+    SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
+    Date t1=f.parse(s1);
+    Date t2=f.parse(s2);
+    long long1 = t1.getTime();
+    long long2 = t2.getTime();
+    return (long2-long1)/1000;
+}
+//定义一个判断时间前后的方法,
+function Integer timecompare(String s1, String s2){
+    SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd_HH:mm:ss");
+    Date t1=f.parse(s1);
+    Date t2=f.parse(s2);
+    long long1 = t1.getTime();
+    long long2 = t2.getTime();
+    if(long1>=long2){
+    return 0;
+    }
+    else return 1;
+}
+//定义一个改变数据类型方法
+function Double change(String x){
+    Double y=new Double(x);
+    return y;
+}
+
+
+rule "early_warning5004"
+    when
+        Triple($X:subject,predicate == "充电桩编号",$M1:object)
+        Triple($Y:subject,predicate == "充电桩编号",$M2:object,$M1==$M2)
+        Triple(subject==$X,predicate == "电表总止值",$N1:object)
+        Triple(subject==$Y,predicate == "电表总起值",$N2:object,$N1==$N2)
+        Triple(subject==$X,predicate == "结束时间",$E1:object)
+        Triple(subject==$Y,predicate == "开始时间",$S2:object,timecompare($E1,$S2)==1,timesubtract($E1,$S2)>432000)
+    then
+        t=new Triple($M1, "预警编码", "5004");
+        insert(t);
+        System.out.println("5004预警：");
+        //System.out.println($X+" 电表总止值："+$N1+" "+$Y+" 电表总起值："+$N1);
+        System.out.println($X+" 结束时间："+$E1+" "+$Y+" 开始时间："+$S2);
+end
+rule "early_warning5001"
+    when
+        Triple($X:subject,predicate == "充电桩编号",$M1:object)
+        Triple($Y:subject,predicate == "充电桩编号",$M2:object,$M1==$M2)
+        Triple(subject==$X,predicate == "电表总止值",$N1:object)
+        Triple(subject==$Y,predicate == "电表总起值",$N2:object,$N1==$N2)
+        Triple(subject==$X,predicate == "交易电量",change(object)==0)
+        Triple(subject==$Y,predicate == "交易电量",change(object)==0)
+        Triple(subject==$X,predicate == "开始时间",$S1:object)
+        Triple(subject==$X,predicate == "结束时间",$E1:object)
+        Triple(subject==$Y,predicate == "开始时间",$S2:object,timecompare($E1,$S2)==1)
+        Triple(subject==$Y,predicate == "结束时间",$E2:object,timesubtract($S1,$E2)<600)
+    then
+        t=new Triple($M1, "预警编码", "5001");
+        insert(t);
+        System.out.println("5001预警：");
+        //System.out.println($X+" 电表总止值："+$N1+" "+$Y+" 电表总起值："+$N1);
+        System.out.println($X+" 开始时间："+$S1+" "+$Y+" 结束时间："+$E2);
+end
+rule "early_warning5003"
+    when
+        Triple($X:subject,predicate == "充电桩编号",$M1:object)
+        Triple($Y:subject,predicate == "充电桩编号",$M2:object,$M1==$M2)
+        Triple(subject==$X,predicate == "电表总止值",$N1:object)
+        Triple(subject==$Y,predicate == "电表总起值",$N2:object,$N1==$N2)
+        Triple(subject==$X,predicate == "交易电量",$A:object)
+        Triple(subject==$Y,predicate == "交易电量",$B:object)
+        Triple(subject==$X,predicate == "开始时间",$S1:object)
+        Triple(subject==$X,predicate == "结束时间",$E1:object)
+        Triple(subject==$Y,predicate == "开始时间",$S2:object,timecompare($E1,$S2)==1)
+        Triple(subject==$Y,predicate == "结束时间",$E2:object,
+        (change($A)+change($B)*60*60*1000/(timesubtract($S1,$E1)+timesubtract($S2,$E2))/400)<20,$X!=$Y)
+    then
+        t=new Triple($M1, "预警编码", "5003");
+        insert(t);
+        System.out.println("5003预警：");
+        //System.out.println($X+" 电表总止值："+$N1+" "+$Y+" 电表总起值："+$N1);
+        System.out.println($X+" 开始时间："+$S1+" "+$X+" 结束时间："+$E1);
+        System.out.println($Y+" 开始时间："+$S2+" "+$Y+" 结束时间："+$E2);
+        System.out.println($X+" 交易电量："+$A+" "+$Y+" 交易电量："+$B);
+end
