@@ -4,7 +4,6 @@ package com.example.drools.controller;
 import com.example.drools.config.Config;
 import com.example.drools.service.LinelossStart;
 import com.example.drools.utils.AjaxResult;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
